@@ -5,10 +5,18 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 BIN=${SUDOWARDEN:-./bin/sudowarden}
-VISUDO=${VISUDO:-$(command -v visudo || echo /usr/sbin/visudo)}
+# Ubuntu 25.10 and later make sudo-rs the default, and its visudo has rules of its own (it rejects
+# an include directory not owned by root, for one). The oracle is the original sudo's visudo,
+# which those releases install as visudo.ws.
+VISUDO=${VISUDO:-$(command -v visudo.ws || command -v visudo || echo /usr/sbin/visudo)}
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
-sudo "$VISUDO" -V | head -1
+version=$(sudo "$VISUDO" -V | head -1)
+echo "$VISUDO: $version"
+case $version in
+  "Visudo version "*) ;;
+  *) echo "differential.sh: $VISUDO is not the original sudo's visudo; set VISUDO" >&2; exit 2 ;;
+esac
 
 # visudo resolves the Debian fixture's absolute @includedir against the real /etc; point it at the copy.
 sed "s|^@includedir /etc/sudoers.d|@includedir $PWD/testdata/debian/etc/sudoers.d|" testdata/debian/etc/sudoers > "$tmp/debian"
