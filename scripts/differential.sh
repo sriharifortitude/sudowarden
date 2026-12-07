@@ -14,7 +14,7 @@ trap 'rm -rf "$tmp"' EXIT
 version=$(sudo "$VISUDO" -V | head -1)
 echo "$VISUDO: $version"
 case $version in
-  "Visudo version "*) ;;
+  "Visudo version "* | "visudo.ws version "*) ;; # sudo-rs prints "visudo-rs 0.2.13"
   *) echo "differential.sh: $VISUDO is not the original sudo's visudo; set VISUDO" >&2; exit 2 ;;
 esac
 
