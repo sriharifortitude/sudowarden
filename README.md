@@ -92,7 +92,12 @@ go test ./...                       # 35 tests and a fuzz target
 the files in `testdata/syntax/`: one with every form the parser handles, one that visudo only
 warns about, and the rest each broken in one way. visudo must reject a file exactly when
 sudowarden reports SUDO030. There is no sudo on the Windows machine this was built on, so it
-runs in CI, against visudo 1.9.15, and all twelve fixtures now agree with it. Getting there
+runs in CI, and all eleven fixtures agree with visudo 1.9.15 (Ubuntu 24.04) and 1.9.17p2
+(Ubuntu 26.04). On 26.04 the default `visudo` is sudo-rs's, a different implementation with
+rules of its own: it rejected the Debian layout because the checkout's `sudoers.d` is not
+owned by root, and disagreed with the original on two more fixtures. The script therefore
+uses the original sudo's `visudo.ws` when it is installed and stops if it is handed any
+other visudo. Getting to agreement on 1.9.15
 took two corrections. First, an alias that is used but never defined does not make visudo
 fail: it prints "referenced but not defined" and accepts the file. Second, after that run I
 added two fixtures for the remaining alias claims, and the next run showed visudo treats an
