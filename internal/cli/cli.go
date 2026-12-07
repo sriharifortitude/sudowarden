@@ -6,14 +6,16 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"runtime/debug"
 	"strings"
 
 	"github.com/sriharifortitude/sudowarden/internal/rules"
 	"github.com/sriharifortitude/sudowarden/internal/sudoers"
 )
 
-// Version is the release.
-var Version = "0.1.0"
+// Version is set when linking a release; otherwise versionString reports the version Go
+// recorded for the module.
+var Version = "dev"
 
 const usage = `sudowarden: find the sudoers rules that give more than they seem to.
 
@@ -59,7 +61,7 @@ func Run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 		fmt.Fprint(stdout, usage)
 		return 0
 	case *showVersion:
-		fmt.Fprintf(stdout, "sudowarden %s\n", Version)
+		fmt.Fprintf(stdout, "sudowarden %s\n", versionString())
 		return 0
 	case len(paths) != 1:
 		fmt.Fprint(stderr, usage)
@@ -134,4 +136,17 @@ func Render(f *sudoers.File, findings []rules.Finding) string {
 	}
 	fmt.Fprintf(&b, "%d file(s) read, %d rule(s); %s\n", len(f.Files), len(f.Rules), summary)
 	return b.String()
+}
+
+// versionString is the version set when linking, or else the one Go recorded for the module
+// the binary was built from: "v0.1.2" for go install ...@v0.1.2, or one made from the
+// repository's history for a local build.
+func versionString() string {
+	if Version != "dev" {
+		return Version
+	}
+	if bi, ok := debug.ReadBuildInfo(); ok && bi.Main.Version != "" && bi.Main.Version != "(devel)" {
+		return bi.Main.Version
+	}
+	return Version
 }
